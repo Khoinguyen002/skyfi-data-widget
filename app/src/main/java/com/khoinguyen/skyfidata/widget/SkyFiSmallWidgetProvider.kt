@@ -16,6 +16,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.SweepGradient
 import android.graphics.Typeface
+import android.view.View
 import android.widget.RemoteViews
 import com.khoinguyen.skyfidata.MainActivity
 import com.khoinguyen.skyfidata.R
@@ -96,6 +97,8 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
 
             val bitmap = drawCircle(px, pkg, err != null, msisdn != null, refreshing)
             views.setImageViewBitmap(R.id.w1Image, bitmap)
+            // Spinner indeterminate thật (ProgressBar native, launcher tự xoay)
+            views.setViewVisibility(R.id.w1Spinner, if (refreshing) View.VISIBLE else View.GONE)
 
             val desc = when {
                 refreshing -> "SkyFi Data: đang làm mới"
@@ -189,6 +192,22 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 m.postRotate(-90f, cx, cy)
                 setLocalMatrix(m)
             }
+
+            // Đang tải: giữ vòng tiến độ cũ mờ đi, không vẽ chữ; spinner native nằm giữa
+            if (refreshing) {
+                if (pkg != null && fraction > 0f) {
+                    val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE
+                        strokeWidth = stroke
+                        strokeCap = Paint.Cap.ROUND
+                        shader = sweep
+                        alpha = 70
+                    }
+                    c.drawArc(oval, -90f, 360f * fraction, false, dimPaint)
+                }
+                return bmp
+            }
+
             val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
@@ -201,27 +220,16 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 maskFilter = BlurMaskFilter(stroke * 0.85f, BlurMaskFilter.Blur.NORMAL)
             }
 
-            when {
-                refreshing -> {
-                    // Vòng cung 90 độ ở đỉnh làm dấu hiệu đang tải
-                    val swipe = 90f
-                    c.drawArc(oval, -90f, swipe, false, glowPaint)
-                    c.drawArc(oval, -90f, swipe, false, arcPaint)
-                }
-                pkg != null && fraction > 0f -> {
-                    val sweepAngle = 360f * fraction
-                    c.drawArc(oval, -90f, sweepAngle, false, glowPaint)
-                    c.drawArc(oval, -90f, sweepAngle, false, arcPaint)
-                }
+            if (pkg != null && fraction > 0f) {
+                val sweepAngle = 360f * fraction
+                c.drawArc(oval, -90f, sweepAngle, false, glowPaint)
+                c.drawArc(oval, -90f, sweepAngle, false, arcPaint)
             }
 
             // 4. Text giữa vòng (đơn vị luôn là MB)
             val value: String
             val unit: String
-            if (refreshing) {
-                value = "…"
-                unit = "MB"
-            } else if (pkg != null) {
+            if (pkg != null) {
                 val data = Fmt.splitData(pkg.remainDataMb)
                 value = data.first
                 unit = data.second
@@ -235,24 +243,18 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             }
 
             val valueColor = when {
-                refreshing -> MUTED
                 pkg == null -> MUTED
                 low -> WARN_LIGHT
                 else -> TEXT
             }
             val unitColor = when {
-                refreshing -> MUTED
                 pkg == null && hasError -> WARN_LIGHT
                 pkg == null -> MUTED
                 low -> WARN_LIGHT
                 else -> ACCENT
             }
 
-            val valueSize = when {
-                refreshing -> size * 0.25f
-                value.length >= 4 -> size * 0.225f
-                else -> size * 0.265f
-            }
+            val valueSize = if (value.length >= 4) size * 0.225f else size * 0.265f
             val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = valueColor
                 textAlign = Paint.Align.CENTER
