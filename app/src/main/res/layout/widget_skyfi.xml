@@ -22,7 +22,7 @@
             android:fontFamily="sans-serif-medium"
             android:singleLine="true"
             android:text="SkyFi Data"
-            android:textColor="#FFD400"
+            android:textColor="#CABCA5"
             android:textSize="13sp" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:paddingEnd="4dp"
             android:paddingBottom="2dp"
             android:text="↻"
-            android:textColor="#9A9AA5"
+            android:textColor="#8F8F9D"
             android:textSize="18sp" />
     </LinearLayout>
 
@@ -46,7 +46,7 @@
         android:layout_marginTop="2dp"
         android:fontFamily="sans-serif-black"
         android:text="—"
-        android:textColor="#FFD400"
+        android:textColor="#CABCA5"
         android:textSize="30sp" />
 
     <TextView
@@ -56,7 +56,7 @@
         android:ellipsize="end"
         android:singleLine="true"
         android:text="Mở app để nhập số SkyFi"
-        android:textColor="#C9C9D2"
+        android:textColor="#B8B8C2"
         android:textSize="12sp" />
 
     <ProgressBar
@@ -77,6 +77,6 @@
         android:ellipsize="end"
         android:singleLine="true"
         android:text="Chạm để mở app"
-        android:textColor="#8A8A93"
+        android:textColor="#8F8F9D"
         android:textSize="11sp" />
 </LinearLayout>
