@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SkyFi Data</string>
+    <string name="tagline">Xem dung lượng data còn lại — không cần USSD, không cần SMS</string>
+    <string name="phone_hint">SĐT SkyFi (vd: 1298 765 432)</string>
+    <string name="check_now">Kiểm tra ngay</string>
+    <string name="add_widget">Thêm widget ra màn hình chính</string>
+    <string name="refresh">Làm mới</string>
+    <string name="widget_label">SkyFi Data</string>
+    <string name="widget_desc">Hiển thị dung lượng data còn lại của SIM SkyFi</string>
+    <string name="note">Widget tự cập nhật mỗi 30 phút khi có mạng (WorkManager). Dữ liệu lấy từ API của app SkyFi. Thêm widget: giữ màn hình chính → Tiện ích → SkyFi Data.</string>
+</resources>

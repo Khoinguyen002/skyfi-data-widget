@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E0E11</color>
+    <color name="surface">#1A1A1F</color>
+    <color name="stroke">#2E2E36</color>
+    <color name="accent">#FFD400</color>
+    <color name="on_accent">#16161A</color>
+    <color name="warn">#FF5C5C</color>
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#9A9AA5</color>
+    <color name="track">#2C2C34</color>
+    <color name="widget_bg">#1B1B20</color>
+    <color name="widget_stroke">#33FFFFFF</color>
+    <color name="icon_bg">#D32F2F</color>
+</resources>
