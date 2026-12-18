@@ -22,6 +22,7 @@ import com.khoinguyen.skyfidata.data.SyncScheduler
 import com.khoinguyen.skyfidata.data.normalizeMsisdn
 import com.khoinguyen.skyfidata.notify.Notifier
 import com.khoinguyen.skyfidata.util.Fmt
+import com.khoinguyen.skyfidata.widget.SkyFiSmallWidgetProvider
 import com.khoinguyen.skyfidata.widget.SkyFiWidgetProvider
 import kotlinx.coroutines.launch
 
@@ -31,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var inputPhone: TextInputEditText
     private lateinit var btnRefresh: MaterialButton
     private lateinit var btnWidget: MaterialButton
+    private lateinit var btnWidgetWide: MaterialButton
     private lateinit var tvPackage: TextView
     private lateinit var tvRemain: TextView
     private lateinit var tvUsed: TextView
@@ -50,6 +52,7 @@ class MainActivity : AppCompatActivity() {
         inputPhone = findViewById(R.id.inputPhone)
         btnRefresh = findViewById(R.id.btnRefresh)
         btnWidget = findViewById(R.id.btnWidget)
+        btnWidgetWide = findViewById(R.id.btnWidgetWide)
         tvPackage = findViewById(R.id.tvPackage)
         tvRemain = findViewById(R.id.tvRemain)
         tvUsed = findViewById(R.id.tvUsed)
@@ -60,7 +63,8 @@ class MainActivity : AppCompatActivity() {
         progress.max = 1000
 
         btnRefresh.setOnClickListener { saveAndRefresh() }
-        btnWidget.setOnClickListener { pinWidget() }
+        btnWidget.setOnClickListener { pinWidget(SkyFiSmallWidgetProvider::class.java) }
+        btnWidgetWide.setOnClickListener { pinWidget(SkyFiWidgetProvider::class.java) }
 
         val saved = Prefs.getMsisdn(this)
         if (saved != null) inputPhone.setText(saved)
@@ -152,11 +156,11 @@ class MainActivity : AppCompatActivity() {
         return System.currentTimeMillis() - last > 5 * 60 * 1000L
     }
 
-    private fun pinWidget() {
+    private fun pinWidget(provider: Class<*>) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = getSystemService(AppWidgetManager::class.java)
             if (mgr != null && mgr.isRequestPinAppWidgetSupported) {
-                mgr.requestPinAppWidget(ComponentName(this, SkyFiWidgetProvider::class.java), null, null)
+                mgr.requestPinAppWidget(ComponentName(this, provider), null, null)
                 return
             }
         }

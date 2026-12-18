@@ -35,6 +35,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/skyfi_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.SkyFiSmallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.khoinguyen.skyfidata.action.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/skyfi_widget_small_info" />
+        </receiver>
     </application>
 
 </manifest>

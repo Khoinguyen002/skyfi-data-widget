@@ -13,6 +13,17 @@ object Fmt {
         return "$mb MB"
     }
 
+    /** Tách giá trị và đơn vị cho widget 1x1: 3968 -> ("3.88", "GB"), 512 -> ("512", "MB"). */
+    fun splitData(mb: Long): Pair<String, String> {
+        return if (mb >= 1024) {
+            val value = if (mb % 1024 == 0L) (mb / 1024).toString()
+            else String.format(Locale.US, "%.2f", mb / 1024.0)
+            value to "GB"
+        } else {
+            mb.toString() to "MB"
+        }
+    }
+
     fun prettyDateTime(raw: String): String {
         if (raw.isBlank()) return "—"
         return try {
