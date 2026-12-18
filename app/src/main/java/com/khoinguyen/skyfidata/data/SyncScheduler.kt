@@ -29,10 +29,9 @@ object SyncScheduler {
             .enqueueUniquePeriodicWork(PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
-    /** Cập nhật ngay lập tức (một lần). */
+    /** Cập nhật ngay lập tức (một lần). Không ràng buộc mạng để widget không bị kẹt trạng thái chờ. */
     fun refreshNow(context: Context) {
         val req = OneTimeWorkRequestBuilder<RefreshWorker>()
-            .setConstraints(constraints())
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(ONE_TIME_NAME, ExistingWorkPolicy.REPLACE, req)

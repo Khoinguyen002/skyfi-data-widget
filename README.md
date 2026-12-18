@@ -2,7 +2,7 @@
 
 App Android nhỏ gọn để xem **dung lượng data còn lại** của SIM SkyFi (SkyFi Mobile) mà không cần soạn SMS hay bấm USSD `*090*5#`.
 
-- Widget 1x1 hình tròn (style Token Studio: nền tối gradient, vòng tiến độ champagne → bronze, số GB/MB ở giữa). Chạm widget để mở app (app tự làm mới khi mở), tự cập nhật nền mỗi 30 phút.
+- Widget 1x1 hình tròn (style Token Studio: nền tối gradient, vòng tiến độ champagne → bronze, số **MB** còn lại ở giữa). Chạm widget = làm mới ngay (hiện `…` khi đang tải), tự cập nhật nền mỗi 30 phút.
 - Widget 4x2 đầy đủ: số GB/MB còn lại, thanh tiến độ, tên gói, hạn gói và lần cập nhật cuối.
 - Tự động cập nhật nền mỗi 30 phút khi có mạng (WorkManager) + nút làm mới ngay trên widget.
 - Thông báo khi data còn ≤ 500 MB (1 lần cho mỗi chu kỳ gói).
@@ -77,7 +77,7 @@ Hoặc mở trực tiếp trong Android Studio (Ladybug trở lên) và bấm Ru
 1. Cài APK lên máy.
 2. Mở **SkyFi Data**, nhập số thuê bao (vd `1298765432` hoặc `+84 129 876 5432`), bấm **Kiểm tra ngay**.
 3. Bấm **Thêm widget 1x1** hoặc **Thêm widget 4x2** (hoặc giữ màn hình chính → Tiện ích → SkyFi Data).
-4. Chạm widget để mở app; chạm nút `↻` trên widget để làm mới ngay.
+4. Chạm widget 1x1 để làm mới ngay. Với widget 4x2: chạm `↻` để làm mới, chạm phần còn lại để mở app.
 
 ## Giấy phép
 

@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
-
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
@@ -27,8 +26,9 @@ import com.khoinguyen.skyfidata.util.Fmt
 
 /**
  * Widget 1x1 hình tròn, style Token Studio: nền tối gradient, vòng tiến độ
- * champagne -> bronze, số data còn lại ở giữa. Toàn bộ được vẽ bằng Canvas
+ * champagne -> bronze, số MB còn lại ở giữa. Toàn bộ được vẽ bằng Canvas
  * thành bitmap rồi đưa vào ImageView (RemoteViews không hỗ trợ custom view).
+ * Chạm widget = làm mới ngay; chưa cấu hình số thì mở app.
  */
 class SkyFiSmallWidgetProvider : AppWidgetProvider() {
 
@@ -50,6 +50,10 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == ACTION_WIDGET_REFRESH) {
             SyncScheduler.refreshNow(context)
+            // Hiện trạng thái đang tải ngay lập tức; worker sẽ vẽ lại khi xong.
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiSmallWidgetProvider::class.java))
+            ids.forEach { render(context, mgr, it, refreshing = true) }
         }
     }
 
@@ -76,7 +80,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             ids.forEach { render(context, mgr, it) }
         }
 
-        private fun render(context: Context, mgr: AppWidgetManager, widgetId: Int) {
+        private fun render(context: Context, mgr: AppWidgetManager, widgetId: Int, refreshing: Boolean = false) {
             val views = RemoteViews(context.packageName, R.layout.widget_skyfi_1x1)
             val pkg = Prefs.getPackage(context)
             val err = Prefs.getLastError(context)
@@ -90,10 +94,11 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 .coerceIn(44, 160)
             val px = (sideDp * density).toInt().coerceIn(96, 512)
 
-            val bitmap = drawCircle(px, pkg, err != null, msisdn != null)
+            val bitmap = drawCircle(px, pkg, err != null, msisdn != null, refreshing)
             views.setImageViewBitmap(R.id.w1Image, bitmap)
 
             val desc = when {
+                refreshing -> "SkyFi Data: đang làm mới"
                 pkg != null -> "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, gói ${pkg.packageName}"
                 msisdn == null -> "SkyFi Data: chưa cấu hình số"
                 err != null -> "SkyFi Data: lỗi cập nhật"
@@ -101,18 +106,36 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             }
             views.setContentDescription(R.id.widgetRoot, desc)
 
-            val openIntent = Intent(context, MainActivity::class.java)
-            val openPi = PendingIntent.getActivity(
-                context, 2, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widgetRoot, openPi)
-            views.setOnClickPendingIntent(R.id.w1Image, openPi)
+            if (msisdn != null) {
+                // Chạm widget = làm mới ngay
+                val refreshIntent = Intent(context, SkyFiSmallWidgetProvider::class.java).setAction(ACTION_WIDGET_REFRESH)
+                val refreshPi = PendingIntent.getBroadcast(
+                    context, 3, refreshIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widgetRoot, refreshPi)
+                views.setOnClickPendingIntent(R.id.w1Image, refreshPi)
+            } else {
+                // Chưa có số thì mở app để nhập
+                val openIntent = Intent(context, MainActivity::class.java)
+                val openPi = PendingIntent.getActivity(
+                    context, 2, openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widgetRoot, openPi)
+                views.setOnClickPendingIntent(R.id.w1Image, openPi)
+            }
 
             mgr.updateAppWidget(widgetId, views)
         }
 
-        private fun drawCircle(px: Int, pkg: PackageInfo?, hasError: Boolean, hasMsisdn: Boolean): Bitmap {
+        private fun drawCircle(
+            px: Int,
+            pkg: PackageInfo?,
+            hasError: Boolean,
+            hasMsisdn: Boolean,
+            refreshing: Boolean
+        ): Bitmap {
             val size = px.toFloat()
             val cx = size / 2f
             val cy = size / 2f
@@ -166,30 +189,45 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 m.postRotate(-90f, cx, cy)
                 setLocalMatrix(m)
             }
-
-            if (pkg != null && fraction > 0f) {
-                val sweepAngle = 360f * fraction
-                val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = stroke
-                    strokeCap = Paint.Cap.ROUND
-                    shader = sweep
-                }
-                // Glow mềm phía sau
-                val glowPaint = Paint(arcPaint).apply {
-                    strokeWidth = stroke * 1.8f
-                    alpha = 70
-                    maskFilter = BlurMaskFilter(stroke * 0.85f, BlurMaskFilter.Blur.NORMAL)
-                }
-                c.drawArc(oval, -90f, sweepAngle, false, glowPaint)
-                c.drawArc(oval, -90f, sweepAngle, false, arcPaint)
+            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                strokeCap = Paint.Cap.ROUND
+                shader = sweep
+            }
+            val glowPaint = Paint(arcPaint).apply {
+                strokeWidth = stroke * 1.8f
+                alpha = 70
+                maskFilter = BlurMaskFilter(stroke * 0.85f, BlurMaskFilter.Blur.NORMAL)
             }
 
-            // 4. Text giữa vòng
-            val (value, unit) = if (pkg != null) {
-                Fmt.splitData(pkg.remainDataMb)
+            when {
+                refreshing -> {
+                    // Vòng cung 90 độ ở đỉnh làm dấu hiệu đang tải
+                    val swipe = 90f
+                    c.drawArc(oval, -90f, swipe, false, glowPaint)
+                    c.drawArc(oval, -90f, swipe, false, arcPaint)
+                }
+                pkg != null && fraction > 0f -> {
+                    val sweepAngle = 360f * fraction
+                    c.drawArc(oval, -90f, sweepAngle, false, glowPaint)
+                    c.drawArc(oval, -90f, sweepAngle, false, arcPaint)
+                }
+            }
+
+            // 4. Text giữa vòng (đơn vị luôn là MB)
+            val value: String
+            val unit: String
+            if (refreshing) {
+                value = "…"
+                unit = "MB"
+            } else if (pkg != null) {
+                val data = Fmt.splitData(pkg.remainDataMb)
+                value = data.first
+                unit = data.second
             } else {
-                "—" to when {
+                value = "—"
+                unit = when {
                     !hasMsisdn -> "SkyFi"
                     hasError -> "Lỗi"
                     else -> "SkyFi"
@@ -197,18 +235,24 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             }
 
             val valueColor = when {
+                refreshing -> MUTED
                 pkg == null -> MUTED
                 low -> WARN_LIGHT
                 else -> TEXT
             }
             val unitColor = when {
+                refreshing -> MUTED
                 pkg == null && hasError -> WARN_LIGHT
                 pkg == null -> MUTED
                 low -> WARN_LIGHT
                 else -> ACCENT
             }
 
-            val valueSize = if (value.length >= 4) size * 0.205f else size * 0.265f
+            val valueSize = when {
+                refreshing -> size * 0.25f
+                value.length >= 4 -> size * 0.225f
+                else -> size * 0.265f
+            }
             val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = valueColor
                 textAlign = Paint.Align.CENTER
