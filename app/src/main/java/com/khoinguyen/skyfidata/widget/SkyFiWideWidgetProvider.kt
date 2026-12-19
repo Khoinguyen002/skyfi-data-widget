@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -64,7 +63,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
         private const val BG_TOP = 0xFF23242C.toInt()
         private const val BG_MID = 0xFF16161B.toInt()
         private const val BG_EDGE = 0xFF0F0F13.toInt()
-        private const val BORDER = 0x24FFFFFF
+        private const val BORDER = 0x30FFFFFF
         private const val TRACK = 0xFF2B2C35.toInt()
         private const val ACCENT = 0xFFCABCA5.toInt()
         private const val BRONZE = 0xFFB6945F.toInt()
@@ -73,8 +72,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
         private const val WARN_LIGHT = 0xFFFF667F.toInt()
         private const val WARN = 0xFFFF2357.toInt()
 
-        /** Tâm vòng tròn cách mép trái widget 35dp (khớp layout_marginStart=20dp + spinner 30dp). */
-        private const val RING_CENTER_DP = 35f
+        private const val SPINNER_DP = 30f
 
         fun updateAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
@@ -97,10 +95,12 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             val pxW = (cwDp * density).toInt().coerceIn(200, 1000)
             val pxH = (chDp * density).toInt().coerceIn(96, 480)
 
+            // Vòng tròn đồng tâm với đầu bo tròn bên trái của card (tâm = h/2)
+            val ringCx = pxH / 2f
             val bitmap = drawWide(
                 pxW = pxW,
                 pxH = pxH,
-                ringCx = RING_CENTER_DP * density,
+                ringCx = ringCx,
                 pkg = pkg,
                 hasError = err != null,
                 hasMsisdn = msisdn != null,
@@ -108,6 +108,10 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             )
             views.setImageViewBitmap(R.id.w2Image, bitmap)
             views.setViewVisibility(R.id.w2Spinner, if (refreshing) View.VISIBLE else View.GONE)
+            // Đặt spinner đúng tâm vòng tròn theo chiều ngang
+            val spinnerHalf = SPINNER_DP * density / 2f
+            val spinnerLeft = (ringCx - spinnerHalf).coerceAtLeast(0f).toInt()
+            views.setViewPadding(R.id.w2SpinnerHolder, spinnerLeft, 0, 0, 0)
 
             val desc = when {
                 refreshing -> "SkyFi Data: đang làm mới"
@@ -163,10 +167,10 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 (pkg.remainDataMb.toDouble() / pkg.totalDataMb).coerceIn(0.0, 1.0).toFloat()
             } else 0f
 
-            // 1. Card ngang bo tròn, nền gradient tối kiểu Token Studio + viền mảnh
+            // 1. Card ngang bo tròn kiểu capsule: bán kính góc = nửa chiều cao card → đồng đều 4 góc
             val margin = size * 0.03f
             val card = RectF(margin, margin, w - margin, h - margin)
-            val corner = h * 0.40f
+            val corner = (h - 2f * margin) / 2f
             val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     0f, 0f, w, h,
@@ -182,9 +186,9 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             c.save()
             c.clipPath(cardPath)
 
-            // 2. Vòng tròn tiến độ bên trái (chừa lề đủ xa viền trái)
-            val ringR = h * 0.315f
-            val stroke = h * 0.066f
+            // 2. Vòng tròn tiến độ bên trái, đồng tâm với đầu capsule bên trái
+            val ringR = h * 0.383f
+            val stroke = h * 0.07f
             val oval = RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR)
 
             val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -224,14 +228,9 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 strokeCap = Paint.Cap.ROUND
                 shader = sweep
             }
-            val glowPaint = Paint(arcPaint).apply {
-                strokeWidth = stroke * 1.8f
-                alpha = 70
-                maskFilter = BlurMaskFilter(stroke * 0.85f, BlurMaskFilter.Blur.NORMAL)
-            }
+            // Vòng nét sắc, không glow để không bị "lem" ra ngoài
             if (pkg != null && fraction > 0f) {
                 val sweepAngle = 360f * fraction
-                c.drawArc(oval, -90f, sweepAngle, false, glowPaint)
                 c.drawArc(oval, -90f, sweepAngle, false, arcPaint)
             }
 
@@ -261,7 +260,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 low -> WARN_LIGHT
                 else -> ACCENT
             }
-            val valueSize = if (value.length >= 4) h * 0.195f else h * 0.24f
+            val valueSize = if (value.length >= 4) h * 0.21f else h * 0.25f
             val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = valueColor
                 textAlign = Paint.Align.CENTER
@@ -271,12 +270,12 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = unitColor
                 textAlign = Paint.Align.CENTER
-                textSize = h * 0.092f
+                textSize = h * 0.095f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 letterSpacing = 0.12f
             }
             drawCentered(c, value, ringCx, cy - h * 0.065f, valuePaint)
-            drawCentered(c, unit, ringCx, cy + h * 0.135f, unitPaint)
+            drawCentered(c, unit, ringCx, cy + h * 0.14f, unitPaint)
 
             // 4. Khối đếm ngược reset bên phải
             val reset = pkg?.let { Fmt.resetInfo(it.toDate) }
@@ -315,7 +314,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 letterSpacing = 0.03f
             }
 
-            val textLeft = ringCx + ringR + stroke * 0.5f + h * 0.12f
+            val textLeft = ringCx + ringR + stroke * 0.5f + h * 0.085f
             val maxTextW = (w - margin * 2f - textLeft).coerceAtLeast(h * 0.4f)
 
             val labelH = h * 0.12f

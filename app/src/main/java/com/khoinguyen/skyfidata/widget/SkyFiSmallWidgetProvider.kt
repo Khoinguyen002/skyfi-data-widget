@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -66,7 +65,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
         private const val BG_TOP = 0xFF23242C.toInt()
         private const val BG_MID = 0xFF16161B.toInt()
         private const val BG_EDGE = 0xFF0F0F13.toInt()
-        private const val BORDER = 0x24FFFFFF
+        private const val BORDER = 0x30FFFFFF
         private const val TRACK = 0xFF2B2C35.toInt()
         private const val ACCENT_LIGHT = 0xFFE6DCC8.toInt()
         private const val ACCENT = 0xFFCABCA5.toInt()
@@ -215,15 +214,10 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 strokeCap = Paint.Cap.ROUND
                 shader = sweep
             }
-            val glowPaint = Paint(arcPaint).apply {
-                strokeWidth = stroke * 1.8f
-                alpha = 70
-                maskFilter = BlurMaskFilter(stroke * 0.85f, BlurMaskFilter.Blur.NORMAL)
-            }
 
+            // Vòng nét sắc, không glow để không bị "lem" ra ngoài
             if (pkg != null && fraction > 0f) {
                 val sweepAngle = 360f * fraction
-                c.drawArc(oval, -90f, sweepAngle, false, glowPaint)
                 c.drawArc(oval, -90f, sweepAngle, false, arcPaint)
             }
 
