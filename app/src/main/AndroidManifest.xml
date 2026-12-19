@@ -50,16 +50,16 @@
         </receiver>
 
         <receiver
-            android:name=".widget.SkyFiTallWidgetProvider"
+            android:name=".widget.SkyFiWideWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_tall_label">
+            android:label="@string/widget_wide_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.khoinguyen.skyfidata.action.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/skyfi_widget_tall_info" />
+                android:resource="@xml/skyfi_widget_2x1_info" />
         </receiver>
     </application>
 

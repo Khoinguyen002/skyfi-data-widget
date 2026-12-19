@@ -9,7 +9,7 @@
         android:id="@+id/w2Image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@string/widget_tall_desc"
+        android:contentDescription="@string/widget_wide_desc"
         android:scaleType="centerInside" />
 
     <ProgressBar
@@ -17,8 +17,8 @@
         style="?android:attr/progressBarStyle"
         android:layout_width="30dp"
         android:layout_height="30dp"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="20dp"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="20dp"
         android:indeterminate="true"
         android:indeterminateTint="@color/accent"
         android:visibility="gone" />

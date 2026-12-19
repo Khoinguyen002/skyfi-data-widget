@@ -26,11 +26,11 @@ import com.khoinguyen.skyfidata.data.SyncScheduler
 import com.khoinguyen.skyfidata.util.Fmt
 
 /**
- * Widget 1x2 (1 cột x 2 hàng, dạng dọc), style Token Studio:
- * trên là vòng tròn tiến độ + số MB còn lại, dưới là đếm ngược ngày reset data.
+ * Widget 2x1 (2 cột x 1 hàng, dạng ngang), style Token Studio:
+ * trái là vòng tròn tiến độ + số MB còn lại, phải là đếm ngược ngày reset data.
  * Chạm widget = làm mới ngay. Toàn bộ vẽ bằng Canvas thành bitmap.
  */
-class SkyFiTallWidgetProvider : AppWidgetProvider() {
+class SkyFiWideWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         appWidgetIds.forEach { render(context, appWidgetManager, it) }
@@ -51,7 +51,7 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
         if (intent.action == ACTION_WIDGET_REFRESH) {
             SyncScheduler.refreshNow(context)
             val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiTallWidgetProvider::class.java))
+            val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiWideWidgetProvider::class.java))
             ids.forEach { render(context, mgr, it, refreshing = true) }
         }
     }
@@ -72,35 +72,34 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
         private const val WARN_LIGHT = 0xFFFF667F.toInt()
         private const val WARN = 0xFFFF2357.toInt()
 
-        /** Tâm vòng tròn cách mép trên widget 35dp (khớp layout_marginTop=20dp + spinner 30dp). */
+        /** Tâm vòng tròn cách mép trái widget 35dp (khớp layout_marginStart=20dp + spinner 30dp). */
         private const val RING_CENTER_DP = 35f
-        private const val SPINNER_SIZE_DP = 30f
 
         fun updateAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiTallWidgetProvider::class.java))
+            val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiWideWidgetProvider::class.java))
             ids.forEach { render(context, mgr, it) }
         }
 
         private fun render(context: Context, mgr: AppWidgetManager, widgetId: Int, refreshing: Boolean = false) {
-            val views = RemoteViews(context.packageName, R.layout.widget_skyfi_1x2)
+            val views = RemoteViews(context.packageName, R.layout.widget_skyfi_2x1)
             val pkg = Prefs.getPackage(context)
             val err = Prefs.getLastError(context)
             val msisdn = Prefs.getMsisdn(context)
 
             val density = context.resources.displayMetrics.density
             val opts = mgr.getAppWidgetOptions(widgetId)
-            val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 66
-            val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).takeIf { it > 0 } ?: 132
-            val cwDp = wDp.coerceIn(44, 120)
-            val chDp = hDp.coerceIn(96, 260)
-            val pxW = (cwDp * density).toInt().coerceIn(96, 480)
-            val pxH = (chDp * density).toInt().coerceIn(200, 900)
+            val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 140
+            val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0).takeIf { it > 0 } ?: 66
+            val cwDp = wDp.coerceIn(100, 320)
+            val chDp = hDp.coerceIn(44, 140)
+            val pxW = (cwDp * density).toInt().coerceIn(200, 1000)
+            val pxH = (chDp * density).toInt().coerceIn(96, 480)
 
-            val bitmap = drawTall(
+            val bitmap = drawWide(
                 pxW = pxW,
                 pxH = pxH,
-                ringCy = RING_CENTER_DP * density,
+                ringCx = RING_CENTER_DP * density,
                 pkg = pkg,
                 hasError = err != null,
                 hasMsisdn = msisdn != null,
@@ -122,7 +121,7 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
             views.setContentDescription(R.id.widgetRoot, desc)
 
             if (msisdn != null) {
-                val refreshIntent = Intent(context, SkyFiTallWidgetProvider::class.java).setAction(ACTION_WIDGET_REFRESH)
+                val refreshIntent = Intent(context, SkyFiWideWidgetProvider::class.java).setAction(ACTION_WIDGET_REFRESH)
                 val refreshPi = PendingIntent.getBroadcast(
                     context, 4, refreshIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -142,10 +141,10 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
             mgr.updateAppWidget(widgetId, views)
         }
 
-        private fun drawTall(
+        private fun drawWide(
             pxW: Int,
             pxH: Int,
-            ringCy: Float,
+            ringCx: Float,
             pkg: PackageInfo?,
             hasError: Boolean,
             hasMsisdn: Boolean,
@@ -153,8 +152,8 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
         ): Bitmap {
             val w = pxW.toFloat()
             val h = pxH.toFloat()
-            val cx = w / 2f
-            val size = w
+            val cy = h / 2f
+            val size = h
             val bmp = Bitmap.createBitmap(pxW, pxH, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
 
@@ -163,13 +162,13 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
                 (pkg.remainDataMb.toDouble() / pkg.totalDataMb).coerceIn(0.0, 1.0).toFloat()
             } else 0f
 
-            // 1. Card dọc bo tròn, nền gradient tối kiểu Token Studio + viền mảnh
+            // 1. Card ngang bo tròn, nền gradient tối kiểu Token Studio + viền mảnh
             val margin = size * 0.03f
             val card = RectF(margin, margin, w - margin, h - margin)
-            val corner = size * 0.42f
+            val corner = h * 0.40f
             val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
-                    0f, 0f, 0f, h,
+                    0f, 0f, w, h,
                     intArrayOf(BG_TOP, BG_MID, BG_EDGE),
                     floatArrayOf(0f, 0.55f, 1f),
                     Shader.TileMode.CLAMP
@@ -184,22 +183,22 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
             }
             c.drawRoundRect(card, corner, corner, borderPaint)
 
-            // 2. Vòng tròn tiến độ ở trên
-            val ringR = size * 0.345f
-            val stroke = size * 0.07f
-            val oval = RectF(cx - ringR, ringCy - ringR, cx + ringR, ringCy + ringR)
+            // 2. Vòng tròn tiến độ bên trái
+            val ringR = h * 0.345f
+            val stroke = h * 0.07f
+            val oval = RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR)
 
             val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
                 color = TRACK
             }
-            c.drawCircle(cx, ringCy, ringR, trackPaint)
+            c.drawCircle(ringCx, cy, ringR, trackPaint)
 
             val colors = if (low) intArrayOf(WARN_LIGHT, WARN, WARN_LIGHT) else intArrayOf(ACCENT, BRONZE, ACCENT)
-            val sweep = SweepGradient(cx, ringCy, colors, floatArrayOf(0f, 0.5f, 1f)).apply {
+            val sweep = SweepGradient(ringCx, cy, colors, floatArrayOf(0f, 0.5f, 1f)).apply {
                 val m = Matrix()
-                m.postRotate(-90f, cx, ringCy)
+                m.postRotate(-90f, ringCx, cy)
                 setLocalMatrix(m)
             }
 
@@ -261,7 +260,7 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
                 low -> WARN_LIGHT
                 else -> ACCENT
             }
-            val valueSize = if (value.length >= 4) size * 0.215f else size * 0.255f
+            val valueSize = if (value.length >= 4) h * 0.205f else h * 0.245f
             val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = valueColor
                 textAlign = Paint.Align.CENTER
@@ -271,14 +270,14 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
             val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = unitColor
                 textAlign = Paint.Align.CENTER
-                textSize = size * 0.095f
+                textSize = h * 0.092f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 letterSpacing = 0.12f
             }
-            drawCentered(c, value, cx, ringCy - size * 0.065f, valuePaint)
-            drawCentered(c, unit, cx, ringCy + size * 0.135f, unitPaint)
+            drawCentered(c, value, ringCx, cy - h * 0.065f, valuePaint)
+            drawCentered(c, unit, ringCx, cy + h * 0.135f, unitPaint)
 
-            // 4. Khối đếm ngược reset ở dưới vòng
+            // 4. Khối đếm ngược reset bên phải
             val reset = pkg?.let { Fmt.resetInfo(it.toDate) }
             val countText: String
             val dateText: String
@@ -296,39 +295,39 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
 
             val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = MUTED
-                textAlign = Paint.Align.CENTER
-                textSize = size * 0.082f
+                textAlign = Paint.Align.LEFT
+                textSize = h * 0.10f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                letterSpacing = 0.18f
+                letterSpacing = 0.16f
             }
             val countPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (low) WARN_LIGHT else ACCENT
-                textAlign = Paint.Align.CENTER
-                textSize = if (countText.length > 5) size * 0.14f else size * 0.175f
+                textAlign = Paint.Align.LEFT
+                textSize = if (countText.length > 5) h * 0.175f else h * 0.235f
                 typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             }
             val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = MUTED
-                textAlign = Paint.Align.CENTER
-                textSize = if (dateText.length > 10) size * 0.078f else size * 0.088f
+                textAlign = Paint.Align.LEFT
+                textSize = h * 0.115f
                 typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                letterSpacing = 0.04f
+                letterSpacing = 0.03f
             }
 
-            val labelH = size * 0.10f
-            val countH = size * 0.20f
-            val dateH = size * 0.11f
-            val gap1 = size * 0.05f
-            val gap2 = size * 0.03f
+            val textLeft = ringCx + ringR + stroke * 0.5f + h * 0.12f
+            val maxTextW = (w - margin * 2f - textLeft).coerceAtLeast(h * 0.4f)
+
+            val labelH = h * 0.12f
+            val countH = h * 0.25f
+            val dateH = h * 0.13f
+            val gap1 = h * 0.035f
+            val gap2 = h * 0.02f
             val blockH = labelH + gap1 + countH + gap2 + dateH
+            val top = cy - blockH / 2f
 
-            val regionTop = ringCy + ringR + stroke * 0.5f + size * 0.10f
-            val regionBottom = h - margin
-            val top = regionTop + ((regionBottom - regionTop) - blockH).coerceAtLeast(0f) / 2f
-
-            drawCentered(c, "RESET SAU", cx, top + labelH / 2f, labelPaint)
-            drawCentered(c, countText, cx, top + labelH + gap1 + countH / 2f, countPaint)
-            drawCentered(c, dateText, cx, top + labelH + gap1 + countH + gap2 + dateH / 2f, datePaint)
+            drawFitLeft(c, "RESET SAU", textLeft, top + labelH / 2f, labelPaint, maxTextW)
+            drawFitLeft(c, countText, textLeft, top + labelH + gap1 + countH / 2f, countPaint, maxTextW)
+            drawFitLeft(c, dateText, textLeft, top + labelH + gap1 + countH + gap2 + dateH / 2f, datePaint, maxTextW)
 
             return bmp
         }
@@ -336,6 +335,18 @@ class SkyFiTallWidgetProvider : AppWidgetProvider() {
         private fun drawCentered(c: Canvas, text: String, cx: Float, centerY: Float, paint: Paint) {
             val fm = paint.fontMetrics
             c.drawText(text, cx, centerY - (fm.ascent + fm.descent) / 2f, paint)
+        }
+
+        /** Vẽ chữ canh trái, tự thu nhỏ nếu dài hơn maxWidth. */
+        private fun drawFitLeft(c: Canvas, text: String, x: Float, centerY: Float, paint: Paint, maxWidth: Float) {
+            val original = paint.textSize
+            val measured = paint.measureText(text)
+            if (measured > maxWidth && measured > 0f) {
+                paint.textSize = original * (maxWidth / measured) * 0.98f
+            }
+            val fm = paint.fontMetrics
+            c.drawText(text, x, centerY - (fm.ascent + fm.descent) / 2f, paint)
+            paint.textSize = original
         }
     }
 }

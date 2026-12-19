@@ -5,14 +5,14 @@
     <string name="phone_hint">SĐT SkyFi (vd: 1298 765 432)</string>
     <string name="check_now">Kiểm tra ngay</string>
     <string name="add_widget">Thêm widget 1x1</string>
-    <string name="add_widget_tall">Thêm widget 1x2</string>
+    <string name="add_widget_tall">Thêm widget 2x1</string>
     <string name="add_widget_wide">Thêm widget 4x2</string>
     <string name="refresh">Làm mới</string>
     <string name="widget_label">SkyFi Data (4x2)</string>
     <string name="widget_small_label">SkyFi Data 1x1</string>
     <string name="widget_small_desc">Widget 1x1 gọn: số MB còn lại</string>
-    <string name="widget_tall_label">SkyFi Data 1x2</string>
-    <string name="widget_tall_desc">Widget 1x2: vòng tiến độ + đếm ngược ngày reset data</string>
+    <string name="widget_wide_label">SkyFi Data 2x1</string>
+    <string name="widget_wide_desc">Widget 2x1 ngang: vòng tiến độ + đếm ngược ngày reset data</string>
     <string name="widget_desc">Hiển thị dung lượng data còn lại của SIM SkyFi</string>
     <string name="note">Widget tự cập nhật mỗi 30 phút khi có mạng (WorkManager). Dữ liệu lấy từ API của app SkyFi. Thêm widget: giữ màn hình chính → Tiện ích → SkyFi Data.</string>
 </resources>

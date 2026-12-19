@@ -35,7 +35,7 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
             val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiWidgetProvider::class.java))
             ids.forEach { render(context, mgr, it) }
             SkyFiSmallWidgetProvider.updateAll(context)
-            SkyFiTallWidgetProvider.updateAll(context)
+            SkyFiWideWidgetProvider.updateAll(context)
         }
 
         private fun render(context: Context, mgr: AppWidgetManager, widgetId: Int) {
