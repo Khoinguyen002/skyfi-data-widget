@@ -11,6 +11,7 @@ import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -65,7 +66,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
         private const val BG_TOP = 0xFF23242C.toInt()
         private const val BG_MID = 0xFF16161B.toInt()
         private const val BG_EDGE = 0xFF0F0F13.toInt()
-        private const val BORDER = 0x1FFFFFFF
+        private const val BORDER = 0x24FFFFFF
         private const val TRACK = 0xFF2B2C35.toInt()
         private const val ACCENT_LIGHT = 0xFFE6DCC8.toInt()
         private const val ACCENT = 0xFFCABCA5.toInt()
@@ -162,12 +163,10 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             }
             c.drawCircle(cx, cy, bgRadius, bgPaint)
 
-            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = size * 0.012f
-                color = BORDER
-            }
-            c.drawCircle(cx, cy, bgRadius - borderPaint.strokeWidth / 2f, borderPaint)
+            // Clip vòng + glow + chữ trong hình tròn để không lem ra ngoài viền
+            val bgPath = Path().apply { addCircle(cx, cy, bgRadius, Path.Direction.CW) }
+            c.save()
+            c.clipPath(bgPath)
 
             // 2. Vòng track
             val ringRadius = size * 0.395f
@@ -205,6 +204,8 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                     }
                     c.drawArc(oval, -90f, 360f * fraction, false, dimPaint)
                 }
+                c.restore()
+                drawBorder(c, cx, cy, bgRadius, size)
                 return bmp
             }
 
@@ -277,7 +278,19 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             val uCenterY = cy + size * 0.135f
             c.drawText(unit, cx, uCenterY - (uFm.ascent + uFm.descent) / 2f, unitPaint)
 
+            c.restore()
+            drawBorder(c, cx, cy, bgRadius, size)
             return bmp
+        }
+
+        /** Viền mảnh vẽ sau cùng để luôn sắc nét, không bị glow/vòng đè lên. */
+        private fun drawBorder(c: Canvas, cx: Float, cy: Float, bgRadius: Float, size: Float) {
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = size * 0.012f
+                color = BORDER
+            }
+            c.drawCircle(cx, cy, bgRadius - borderPaint.strokeWidth / 2f, borderPaint)
         }
     }
 }

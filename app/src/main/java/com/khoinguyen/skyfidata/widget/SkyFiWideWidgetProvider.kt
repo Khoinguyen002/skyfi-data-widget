@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.SweepGradient
@@ -63,7 +64,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
         private const val BG_TOP = 0xFF23242C.toInt()
         private const val BG_MID = 0xFF16161B.toInt()
         private const val BG_EDGE = 0xFF0F0F13.toInt()
-        private const val BORDER = 0x1FFFFFFF
+        private const val BORDER = 0x24FFFFFF
         private const val TRACK = 0xFF2B2C35.toInt()
         private const val ACCENT = 0xFFCABCA5.toInt()
         private const val BRONZE = 0xFFB6945F.toInt()
@@ -176,16 +177,14 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             }
             c.drawRoundRect(card, corner, corner, bgPaint)
 
-            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = size * 0.012f
-                color = BORDER
-            }
-            c.drawRoundRect(card, corner, corner, borderPaint)
+            // Clip vòng + glow + chữ trong card để không lem ra ngoài viền
+            val cardPath = Path().apply { addRoundRect(card, corner, corner, Path.Direction.CW) }
+            c.save()
+            c.clipPath(cardPath)
 
-            // 2. Vòng tròn tiến độ bên trái
-            val ringR = h * 0.345f
-            val stroke = h * 0.07f
+            // 2. Vòng tròn tiến độ bên trái (chừa lề đủ xa viền trái)
+            val ringR = h * 0.315f
+            val stroke = h * 0.066f
             val oval = RectF(ringCx - ringR, cy - ringR, ringCx + ringR, cy + ringR)
 
             val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -214,6 +213,8 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                     }
                     c.drawArc(oval, -90f, 360f * fraction, false, dimPaint)
                 }
+                c.restore()
+                drawCardBorder(c, card, corner, size)
                 return bmp
             }
 
@@ -260,7 +261,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 low -> WARN_LIGHT
                 else -> ACCENT
             }
-            val valueSize = if (value.length >= 4) h * 0.205f else h * 0.245f
+            val valueSize = if (value.length >= 4) h * 0.195f else h * 0.24f
             val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = valueColor
                 textAlign = Paint.Align.CENTER
@@ -329,7 +330,21 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             drawFitLeft(c, countText, textLeft, top + labelH + gap1 + countH / 2f, countPaint, maxTextW)
             drawFitLeft(c, dateText, textLeft, top + labelH + gap1 + countH + gap2 + dateH / 2f, datePaint, maxTextW)
 
+            c.restore()
+            drawCardBorder(c, card, corner, size)
             return bmp
+        }
+
+        /** Viền card vẽ sau cùng, nằm trọn bên trong mép card, không bị ring/glow đè. */
+        private fun drawCardBorder(c: Canvas, card: RectF, corner: Float, size: Float) {
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = size * 0.012f
+                color = BORDER
+            }
+            val inset = borderPaint.strokeWidth / 2f
+            val rect = RectF(card.left + inset, card.top + inset, card.right - inset, card.bottom - inset)
+            c.drawRoundRect(rect, corner - inset, corner - inset, borderPaint)
         }
 
         private fun drawCentered(c: Canvas, text: String, cx: Float, centerY: Float, paint: Paint) {
