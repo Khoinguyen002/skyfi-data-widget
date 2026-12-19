@@ -23,6 +23,7 @@ import com.khoinguyen.skyfidata.data.normalizeMsisdn
 import com.khoinguyen.skyfidata.notify.Notifier
 import com.khoinguyen.skyfidata.util.Fmt
 import com.khoinguyen.skyfidata.widget.SkyFiSmallWidgetProvider
+import com.khoinguyen.skyfidata.widget.SkyFiTallWidgetProvider
 import com.khoinguyen.skyfidata.widget.SkyFiWidgetProvider
 import kotlinx.coroutines.launch
 
@@ -32,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var inputPhone: TextInputEditText
     private lateinit var btnRefresh: MaterialButton
     private lateinit var btnWidget: MaterialButton
+    private lateinit var btnWidgetTall: MaterialButton
     private lateinit var btnWidgetWide: MaterialButton
     private lateinit var tvPackage: TextView
     private lateinit var tvRemain: TextView
@@ -52,6 +54,7 @@ class MainActivity : AppCompatActivity() {
         inputPhone = findViewById(R.id.inputPhone)
         btnRefresh = findViewById(R.id.btnRefresh)
         btnWidget = findViewById(R.id.btnWidget)
+        btnWidgetTall = findViewById(R.id.btnWidgetTall)
         btnWidgetWide = findViewById(R.id.btnWidgetWide)
         tvPackage = findViewById(R.id.tvPackage)
         tvRemain = findViewById(R.id.tvRemain)
@@ -64,6 +67,7 @@ class MainActivity : AppCompatActivity() {
 
         btnRefresh.setOnClickListener { saveAndRefresh() }
         btnWidget.setOnClickListener { pinWidget(SkyFiSmallWidgetProvider::class.java) }
+        btnWidgetTall.setOnClickListener { pinWidget(SkyFiTallWidgetProvider::class.java) }
         btnWidgetWide.setOnClickListener { pinWidget(SkyFiWidgetProvider::class.java) }
 
         val saved = Prefs.getMsisdn(this)
