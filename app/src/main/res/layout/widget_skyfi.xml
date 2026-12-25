@@ -25,18 +25,15 @@
             android:textColor="#CABCA5"
             android:textSize="13sp" />
 
-        <TextView
+        <ImageView
             android:id="@+id/widgetRefresh"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="-10dp"
+            android:layout_marginBottom="-10dp"
             android:contentDescription="@string/refresh"
-            android:paddingStart="10dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="4dp"
-            android:paddingBottom="2dp"
-            android:text="↻"
-            android:textColor="#8F8F9D"
-            android:textSize="18sp" />
+            android:padding="12dp"
+            android:src="@drawable/ic_refresh" />
     </LinearLayout>
 
     <TextView

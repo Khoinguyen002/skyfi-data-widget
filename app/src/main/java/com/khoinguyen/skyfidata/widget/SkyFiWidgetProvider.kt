@@ -23,6 +23,10 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_WIDGET_REFRESH) {
+            // Hiện trạng thái đang tải ngay; worker vẽ lại khi xong
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiWidgetProvider::class.java))
+            ids.forEach { render(context, mgr, it, refreshing = true) }
             SyncScheduler.refreshNow(context)
         }
     }
@@ -38,7 +42,12 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
             SkyFiWideWidgetProvider.updateAll(context)
         }
 
-        private fun render(context: Context, mgr: AppWidgetManager, widgetId: Int) {
+        private fun render(
+            context: Context,
+            mgr: AppWidgetManager,
+            widgetId: Int,
+            refreshing: Boolean = false
+        ) {
             val views = RemoteViews(context.packageName, R.layout.widget_skyfi)
             val pkg = Prefs.getPackage(context)
             val err = Prefs.getLastError(context)
@@ -55,24 +64,31 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
                         else -> "Chưa có dữ liệu"
                     }
                 )
-                views.setProgressBar(R.id.widgetProgress, 1000, 0, true)
-                views.setTextViewText(R.id.widgetFooter, "Chạm để mở app")
+                // Indeterminate chỉ khi đang tải thật, không quay mãi ở trạng thái trống/lỗi
+                views.setProgressBar(R.id.widgetProgress, 1000, 0, refreshing)
+                views.setTextViewText(
+                    R.id.widgetFooter,
+                    if (refreshing) "Đang làm mới…" else "Chạm để mở app"
+                )
                 views.setTextColor(R.id.widgetRemain, context.getColor(R.color.accent))
             } else {
                 views.setTextViewText(R.id.widgetPackage, pkg.packageName.ifBlank { "SkyFi" })
                 views.setTextViewText(R.id.widgetRemain, Fmt.formatMb(pkg.remainDataMb))
                 val used = (pkg.totalDataMb - pkg.remainDataMb).coerceAtLeast(0)
+                val low = Fmt.isLowData(pkg.remainDataMb, pkg.totalDataMb)
                 views.setTextViewText(
                     R.id.widgetSub,
-                    "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)} • đã dùng ${Fmt.formatMb(used)}"
+                    "Tổng ${Fmt.formatMb(pkg.totalDataMb)} • đã dùng ${Fmt.formatMb(used)}" +
+                        if (low) " • sắp hết data" else ""
                 )
                 val permille = if (pkg.totalDataMb > 0) {
                     ((pkg.remainDataMb.toDouble() / pkg.totalDataMb) * 1000).toInt().coerceIn(0, 1000)
                 } else 0
-                views.setProgressBar(R.id.widgetProgress, 1000, permille, false)
-                val low = pkg.totalDataMb > 0 && pkg.remainDataMb <= 500
+                views.setProgressBar(R.id.widgetProgress, 1000, permille, refreshing)
                 views.setTextColor(R.id.widgetRemain, context.getColor(if (low) R.color.warn else R.color.accent))
-                val footer = if (err != null) {
+                val footer = if (refreshing) {
+                    "Đang làm mới…"
+                } else if (err != null) {
                     "Lỗi cập nhật • Hạn ${Fmt.prettyDateTime(pkg.toDate)}"
                 } else {
                     "Hạn ${Fmt.prettyDateTime(pkg.toDate)} • Cập nhật ${Fmt.prettyTime(pkg.updatedAt)}"
@@ -97,6 +113,12 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setOnClickPendingIntent(R.id.widgetRefresh, openPi)
             }
+
+            // Icon refresh mờ đi trong lúc tải để thấy đã nhận chạm
+            views.setInt(
+                R.id.widgetRefresh, "setColorFilter",
+                if (refreshing) 0xFF55555F.toInt() else 0xFF8F8F9D.toInt()
+            )
 
             mgr.updateAppWidget(widgetId, views)
         }

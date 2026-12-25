@@ -10,6 +10,10 @@ object Fmt {
     /** Mọi nơi hiển thị thống nhất đơn vị MB. */
     fun formatMb(mb: Long): String = "$mb MB"
 
+    /** Sắp hết: còn <= 500 MB và đã dùng một phần gói (gói đầy 100% không cảnh báo). */
+    fun isLowData(remainMb: Long, totalMb: Long): Boolean =
+        totalMb > 0 && remainMb in 0..500 && remainMb < totalMb
+
     /** Tách giá trị và đơn vị cho widget: 4096 -> ("4096", "MB"). */
     fun splitData(mb: Long): Pair<String, String> = mb.toString() to "MB"
 

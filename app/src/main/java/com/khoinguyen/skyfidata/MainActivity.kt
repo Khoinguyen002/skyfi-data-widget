@@ -6,11 +6,15 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -42,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvUpdated: TextView
     private lateinit var tvStatus: TextView
     private lateinit var progress: LinearProgressIndicator
+    private var refreshing = false
 
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -49,6 +54,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        // targetSdk 35 ép edge-to-edge: chừa chỗ cho status/nav bar
+        val rootScroll = findViewById<View>(R.id.rootScroll)
+        ViewCompat.setOnApplyWindowInsetsListener(rootScroll) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
 
         inputLayout = findViewById(R.id.inputLayout)
         inputPhone = findViewById(R.id.inputPhone)
@@ -66,6 +79,12 @@ class MainActivity : AppCompatActivity() {
         progress.max = 1000
 
         btnRefresh.setOnClickListener { saveAndRefresh() }
+        inputPhone.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                saveAndRefresh()
+                true
+            } else false
+        }
         btnWidget.setOnClickListener { pinWidget(SkyFiSmallWidgetProvider::class.java) }
         btnWidgetWideSmall.setOnClickListener { pinWidget(SkyFiWideWidgetProvider::class.java) }
         btnWidgetWide.setOnClickListener { pinWidget(SkyFiWidgetProvider::class.java) }
@@ -93,8 +112,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh(msisdn: String) {
+        if (refreshing) return
+        refreshing = true
         btnRefresh.isEnabled = false
-        tvStatus.text = "Đang kiểm tra…"
+        btnRefresh.setText(R.string.checking)
+        setProgressIndeterminate(true)
+        tvStatus.text = getString(R.string.checking)
+        tvStatus.visibility = View.VISIBLE
         tvStatus.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
 
         lifecycleScope.launch {
@@ -110,9 +134,22 @@ class MainActivity : AppCompatActivity() {
             }
             SkyFiWidgetProvider.updateAll(this@MainActivity)
             SyncScheduler.ensurePeriodic(this@MainActivity)
+            refreshing = false
             btnRefresh.isEnabled = true
+            btnRefresh.setText(R.string.check_now)
+            setProgressIndeterminate(false)
             render()
+            if (result.isSuccess) {
+                tvStatus.announceForAccessibility("Đã cập nhật dung lượng")
+            }
         }
+    }
+
+    private fun setProgressIndeterminate(indeterminate: Boolean) {
+        // Material yêu cầu ẩn indicator trước khi đổi chế độ determinate/indeterminate
+        progress.visibility = View.INVISIBLE
+        progress.isIndeterminate = indeterminate
+        progress.visibility = View.VISIBLE
     }
 
     private fun render() {
@@ -123,11 +160,14 @@ class MainActivity : AppCompatActivity() {
         if (pkg == null) {
             tvPackage.text = "Chưa có dữ liệu"
             tvRemain.text = "—"
-            tvUsed.text = "Nhập số SkyFi và bấm Kiểm tra"
+            tvUsed.text = "Nhập số SkyFi ở dưới và bấm Kiểm tra ngay"
             tvExpiry.text = "Hạn gói: —"
-            tvUpdated.text = ""
+            tvUpdated.visibility = View.GONE
+            tvRemain.setTextColor(ContextCompat.getColor(this, R.color.accent))
             progress.setProgressCompat(0, false)
-            tvStatus.text = err?.let { "Lỗi: $it" }.orEmpty()
+            progress.contentDescription = "Chưa có dữ liệu dung lượng"
+            tvStatus.text = err?.let { "Lỗi: $it — bấm Kiểm tra ngay để thử lại" }.orEmpty()
+            tvStatus.visibility = if (err != null) View.VISIBLE else View.GONE
             tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
             return
         }
@@ -135,23 +175,38 @@ class MainActivity : AppCompatActivity() {
         tvPackage.text = pkg.packageName.ifBlank { "Gói cước" }
         tvRemain.text = Fmt.formatMb(pkg.remainDataMb)
         val used = (pkg.totalDataMb - pkg.remainDataMb).coerceAtLeast(0)
-        tvUsed.text = "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)} • đã dùng ${Fmt.formatMb(used)}"
+        tvUsed.text = "Tổng ${Fmt.formatMb(pkg.totalDataMb)} • đã dùng ${Fmt.formatMb(used)}"
         tvExpiry.text = "Hạn gói: ${Fmt.prettyDateTime(pkg.toDate)}"
         tvUpdated.text = "Cập nhật: ${Fmt.prettyTime(pkg.updatedAt)}"
+        tvUpdated.visibility = View.VISIBLE
 
         val permille = if (pkg.totalDataMb > 0) {
             ((pkg.remainDataMb.toDouble() / pkg.totalDataMb) * 1000).toInt().coerceIn(0, 1000)
         } else 0
         progress.setProgressCompat(permille, true)
+        progress.contentDescription =
+            "Còn ${permille / 10}% dung lượng, ${Fmt.formatMb(pkg.remainDataMb)} trên ${Fmt.formatMb(pkg.totalDataMb)}"
 
-        val low = pkg.totalDataMb > 0 && pkg.remainDataMb <= Notifier.LOW_DATA_THRESHOLD_MB
+        val low = Fmt.isLowData(pkg.remainDataMb, pkg.totalDataMb)
         tvRemain.setTextColor(ContextCompat.getColor(this, if (low) R.color.warn else R.color.accent))
 
-        if (err != null) {
-            tvStatus.text = "Lần cập nhật gần nhất lỗi: $err (${Fmt.prettyTime(lastTry)})"
-            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
-        } else {
-            tvStatus.text = ""
+        when {
+            err != null -> {
+                tvStatus.text =
+                    "Lần cập nhật gần nhất lỗi: $err (${Fmt.prettyTime(lastTry)}) — bấm Kiểm tra ngay để thử lại"
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
+                tvStatus.visibility = View.VISIBLE
+            }
+            low -> {
+                // Cảnh báo bằng chữ, không chỉ bằng màu
+                tvStatus.text = "Sắp hết data — còn ${Fmt.formatMb(pkg.remainDataMb)}"
+                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
+                tvStatus.visibility = View.VISIBLE
+            }
+            else -> {
+                tvStatus.text = ""
+                tvStatus.visibility = View.GONE
+            }
         }
     }
 

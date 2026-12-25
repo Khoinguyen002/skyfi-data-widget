@@ -9,7 +9,7 @@
         android:id="@+id/w1Image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@string/widget_small_desc"
+        android:importantForAccessibility="no"
         android:scaleType="centerInside" />
 
     <ProgressBar

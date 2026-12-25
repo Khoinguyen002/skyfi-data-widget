@@ -102,15 +102,17 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
 
             val desc = when {
                 refreshing -> "SkyFi Data: đang làm mới"
-                pkg != null -> "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, gói ${pkg.packageName}"
+                pkg != null && err != null ->
+                    "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, lỗi cập nhật, chạm để mở app"
+                pkg != null -> "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, gói ${pkg.packageName}, chạm để làm mới"
                 msisdn == null -> "SkyFi Data: chưa cấu hình số"
                 err != null -> "SkyFi Data: lỗi cập nhật"
                 else -> "SkyFi Data: chưa có dữ liệu"
             }
             views.setContentDescription(R.id.widgetRoot, desc)
 
-            if (msisdn != null) {
-                // Chạm widget = làm mới ngay
+            if (msisdn != null && err == null) {
+                // Chạm widget = làm mới ngay; đang lỗi thì chạm mở app để xử lý
                 val refreshIntent = Intent(context, SkyFiSmallWidgetProvider::class.java).setAction(ACTION_WIDGET_REFRESH)
                 val refreshPi = PendingIntent.getBroadcast(
                     context, 3, refreshIntent,
@@ -145,7 +147,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
 
-            val low = pkg != null && pkg.totalDataMb > 0 && pkg.remainDataMb <= 500
+            val low = pkg != null && Fmt.isLowData(pkg.remainDataMb, pkg.totalDataMb)
             val fraction = if (pkg != null && pkg.totalDataMb > 0) {
                 (pkg.remainDataMb.toDouble() / pkg.totalDataMb).coerceIn(0.0, 1.0).toFloat()
             } else 0f
@@ -191,28 +193,13 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 setLocalMatrix(m)
             }
 
-            // Đang tải: giữ vòng tiến độ cũ mờ đi, không vẽ chữ; spinner native nằm giữa
-            if (refreshing) {
-                if (pkg != null && fraction > 0f) {
-                    val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        style = Paint.Style.STROKE
-                        strokeWidth = stroke
-                        strokeCap = Paint.Cap.ROUND
-                        shader = sweep
-                        alpha = 70
-                    }
-                    c.drawArc(oval, -90f, 360f * fraction, false, dimPaint)
-                }
-                c.restore()
-                drawBorder(c, cx, cy, bgRadius, size)
-                return bmp
-            }
-
+            // Đang tải: vòng + chữ cũ mờ đi (không biến mất), spinner native nằm giữa
             val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
                 strokeCap = Paint.Cap.ROUND
                 shader = sweep
+                alpha = if (refreshing) 70 else 255
             }
 
             // Vòng nét sắc, không glow để không bị "lem" ra ngoài
@@ -243,7 +230,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 else -> TEXT
             }
             val unitColor = when {
-                pkg == null && hasError -> WARN_LIGHT
+                hasError -> WARN_LIGHT
                 pkg == null -> MUTED
                 low -> WARN_LIGHT
                 else -> ACCENT
@@ -255,9 +242,11 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 textAlign = Paint.Align.CENTER
                 textSize = valueSize
                 typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                alpha = if (refreshing) 110 else 255
             }
             val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = unitColor
+                alpha = if (refreshing) 110 else 255
                 textAlign = Paint.Align.CENTER
                 textSize = size * 0.098f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -271,6 +260,12 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             val uFm = unitPaint.fontMetrics
             val uCenterY = cy + size * 0.135f
             c.drawText(unit, cx, uCenterY - (uFm.ascent + uFm.descent) / 2f, unitPaint)
+
+            // Data cũ + lỗi cập nhật: chấm đỏ phía trên để không trông như data mới
+            if (pkg != null && hasError && !refreshing) {
+                val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WARN_LIGHT }
+                c.drawCircle(cx, cy - size * 0.315f, size * 0.032f, dotPaint)
+            }
 
             c.restore()
             drawBorder(c, cx, cy, bgRadius, size)

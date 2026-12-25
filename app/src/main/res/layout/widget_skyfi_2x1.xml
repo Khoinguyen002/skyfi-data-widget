@@ -9,7 +9,7 @@
         android:id="@+id/w2Image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@string/widget_wide_desc"
+        android:importantForAccessibility="no"
         android:scaleType="centerInside" />
 
     <FrameLayout
@@ -27,4 +27,25 @@
             android:indeterminateTint="@color/accent"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- Vùng chạm: trái (vòng tròn) = làm mới, phải (đếm ngược) = mở app -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/w2RefreshZone"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="45"
+            android:contentDescription="@string/refresh" />
+
+        <FrameLayout
+            android:id="@+id/w2OpenZone"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="55"
+            android:contentDescription="@string/open_app" />
+    </LinearLayout>
 </FrameLayout>

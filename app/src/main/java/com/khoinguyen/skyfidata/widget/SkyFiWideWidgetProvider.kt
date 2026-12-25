@@ -117,7 +117,8 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 refreshing -> "SkyFi Data: đang làm mới"
                 pkg != null -> {
                     val reset = Fmt.resetInfo(pkg.toDate)
-                    "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, reset ${reset?.countdown ?: "—"} (${reset?.date ?: "—"})"
+                    "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, reset ${reset?.countdown ?: "—"} (${reset?.date ?: "—"})" +
+                        if (err != null) ", lỗi cập nhật" else ""
                 }
                 msisdn == null -> "SkyFi Data: chưa cấu hình số"
                 err != null -> "SkyFi Data: lỗi cập nhật"
@@ -125,7 +126,13 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             }
             views.setContentDescription(R.id.widgetRoot, desc)
 
+            val openIntent = Intent(context, MainActivity::class.java)
+            val openPi = PendingIntent.getActivity(
+                context, 5, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             if (msisdn != null) {
+                // Trái (vòng tròn) = làm mới, phải (đếm ngược) = mở app
                 val refreshIntent = Intent(context, SkyFiWideWidgetProvider::class.java).setAction(ACTION_WIDGET_REFRESH)
                 val refreshPi = PendingIntent.getBroadcast(
                     context, 4, refreshIntent,
@@ -133,14 +140,13 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.widgetRoot, refreshPi)
                 views.setOnClickPendingIntent(R.id.w2Image, refreshPi)
+                views.setOnClickPendingIntent(R.id.w2RefreshZone, refreshPi)
+                views.setOnClickPendingIntent(R.id.w2OpenZone, openPi)
             } else {
-                val openIntent = Intent(context, MainActivity::class.java)
-                val openPi = PendingIntent.getActivity(
-                    context, 5, openIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
                 views.setOnClickPendingIntent(R.id.widgetRoot, openPi)
                 views.setOnClickPendingIntent(R.id.w2Image, openPi)
+                views.setOnClickPendingIntent(R.id.w2RefreshZone, openPi)
+                views.setOnClickPendingIntent(R.id.w2OpenZone, openPi)
             }
 
             mgr.updateAppWidget(widgetId, views)
@@ -162,7 +168,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             val bmp = Bitmap.createBitmap(pxW, pxH, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
 
-            val low = pkg != null && pkg.totalDataMb > 0 && pkg.remainDataMb <= 500
+            val low = pkg != null && Fmt.isLowData(pkg.remainDataMb, pkg.totalDataMb)
             val fraction = if (pkg != null && pkg.totalDataMb > 0) {
                 (pkg.remainDataMb.toDouble() / pkg.totalDataMb).coerceIn(0.0, 1.0).toFloat()
             } else 0f
@@ -205,28 +211,13 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 setLocalMatrix(m)
             }
 
-            // Đang tải: vòng cũ mờ đi, không vẽ chữ; spinner native quay ở tâm vòng
-            if (refreshing) {
-                if (pkg != null && fraction > 0f) {
-                    val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        style = Paint.Style.STROKE
-                        strokeWidth = stroke
-                        strokeCap = Paint.Cap.ROUND
-                        shader = sweep
-                        alpha = 70
-                    }
-                    c.drawArc(oval, -90f, 360f * fraction, false, dimPaint)
-                }
-                c.restore()
-                drawCardBorder(c, card, corner, size)
-                return bmp
-            }
-
+            // Đang tải: vòng + chữ cũ mờ đi (không biến mất), spinner native quay ở tâm vòng
             val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
                 strokeCap = Paint.Cap.ROUND
                 shader = sweep
+                alpha = if (refreshing) 70 else 255
             }
             // Vòng nét sắc, không glow để không bị "lem" ra ngoài
             if (pkg != null && fraction > 0f) {
@@ -255,7 +246,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 else -> TEXT
             }
             val unitColor = when {
-                pkg == null && hasError -> WARN_LIGHT
+                hasError -> WARN_LIGHT
                 pkg == null -> MUTED
                 low -> WARN_LIGHT
                 else -> ACCENT
@@ -266,6 +257,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 textAlign = Paint.Align.CENTER
                 textSize = valueSize
                 typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                alpha = if (refreshing) 110 else 255
             }
             val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = unitColor
@@ -273,6 +265,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
                 textSize = h * 0.095f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 letterSpacing = 0.12f
+                alpha = if (refreshing) 110 else 255
             }
             drawCentered(c, value, ringCx, cy - h * 0.065f, valuePaint)
             drawCentered(c, unit, ringCx, cy + h * 0.14f, unitPaint)
@@ -283,7 +276,11 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             val dateText: String
             if (pkg != null) {
                 countText = reset?.countdown ?: "—"
-                dateText = reset?.date ?: "—"
+                dateText = (reset?.date ?: "—") + when {
+                    hasError -> " • lỗi cập nhật"
+                    low -> " • sắp hết data"
+                    else -> ""
+                }
             } else {
                 countText = "—"
                 dateText = when {
@@ -295,6 +292,7 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
 
             val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = MUTED
+                alpha = if (refreshing) 110 else 255
                 textAlign = Paint.Align.LEFT
                 textSize = h * 0.10f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -302,12 +300,14 @@ class SkyFiWideWidgetProvider : AppWidgetProvider() {
             }
             val countPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (low) WARN_LIGHT else ACCENT
+                alpha = if (refreshing) 110 else 255
                 textAlign = Paint.Align.LEFT
                 textSize = if (countText.length > 5) h * 0.175f else h * 0.235f
                 typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             }
             val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = MUTED
+                color = if (pkg != null && hasError) WARN_LIGHT else MUTED
+                alpha = if (refreshing) 110 else 255
                 textAlign = Paint.Align.LEFT
                 textSize = h * 0.115f
                 typeface = Typeface.create("sans-serif", Typeface.NORMAL)

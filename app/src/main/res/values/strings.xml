@@ -8,6 +8,12 @@
     <string name="add_widget_tall">Thêm widget 2x1</string>
     <string name="add_widget_wide">Thêm widget 4x2</string>
     <string name="refresh">Làm mới</string>
+    <string name="checking">Đang kiểm tra…</string>
+    <string name="add_widget_label">Thêm widget</string>
+    <string name="widget_size_1x1">1x1</string>
+    <string name="widget_size_2x1">2x1</string>
+    <string name="widget_size_4x2">4x2</string>
+    <string name="open_app">Mở SkyFi Data</string>
     <string name="widget_label">SkyFi Data (4x2)</string>
     <string name="widget_small_label">SkyFi Data 1x1</string>
     <string name="widget_small_desc">Widget 1x1 gọn: số MB còn lại</string>
