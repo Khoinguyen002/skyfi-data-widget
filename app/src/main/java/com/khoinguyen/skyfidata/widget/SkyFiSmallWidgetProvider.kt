@@ -61,20 +61,6 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_WIDGET_REFRESH = "com.khoinguyen.skyfidata.action.WIDGET_REFRESH"
 
-        // Token Studio palette
-        private const val BG_TOP = 0xFF23242C.toInt()
-        private const val BG_MID = 0xFF16161B.toInt()
-        private const val BG_EDGE = 0xFF0F0F13.toInt()
-        private const val BORDER = 0x30FFFFFF
-        private const val TRACK = 0xFF2B2C35.toInt()
-        private const val ACCENT_LIGHT = 0xFFE6DCC8.toInt()
-        private const val ACCENT = 0xFFCABCA5.toInt()
-        private const val BRONZE = 0xFFB6945F.toInt()
-        private const val TEXT = 0xFFFBFBFE.toInt()
-        private const val MUTED = 0xFF8F8F9D.toInt()
-        private const val WARN_LIGHT = 0xFFFF667F.toInt()
-        private const val WARN = 0xFFFF2357.toInt()
-
         fun updateAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, SkyFiSmallWidgetProvider::class.java))
@@ -95,19 +81,25 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 .coerceIn(44, 160)
             val px = (sideDp * density).toInt().coerceIn(96, 512)
 
-            val bitmap = drawCircle(px, pkg, err != null, msisdn != null, refreshing)
+            val bitmap = drawCircle(context, px, pkg, err != null, msisdn != null, refreshing)
             views.setImageViewBitmap(R.id.w1Image, bitmap)
             // Spinner indeterminate thật (ProgressBar native, launcher tự xoay)
             views.setViewVisibility(R.id.w1Spinner, if (refreshing) View.VISIBLE else View.GONE)
 
             val desc = when {
-                refreshing -> "SkyFi Data: đang làm mới"
-                pkg != null && err != null ->
-                    "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, lỗi cập nhật, chạm để mở app"
-                pkg != null -> "Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)}, gói ${pkg.packageName}, chạm để làm mới"
-                msisdn == null -> "SkyFi Data: chưa cấu hình số"
-                err != null -> "SkyFi Data: lỗi cập nhật"
-                else -> "SkyFi Data: chưa có dữ liệu"
+                refreshing -> context.getString(R.string.widget_desc_refreshing)
+                pkg != null && err != null -> context.getString(
+                    R.string.widget_desc_remain_error_format,
+                    Fmt.formatMb(pkg.remainDataMb), Fmt.formatMb(pkg.totalDataMb)
+                )
+                pkg != null -> context.getString(
+                    R.string.widget_desc_remain_format,
+                    Fmt.formatMb(pkg.remainDataMb), Fmt.formatMb(pkg.totalDataMb),
+                    pkg.packageName
+                )
+                msisdn == null -> context.getString(R.string.widget_desc_no_number)
+                err != null -> context.getString(R.string.widget_desc_error)
+                else -> context.getString(R.string.widget_desc_no_data)
             }
             views.setContentDescription(R.id.widgetRoot, desc)
 
@@ -135,12 +127,14 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
         }
 
         private fun drawCircle(
+            context: Context,
             px: Int,
             pkg: PackageInfo?,
             hasError: Boolean,
             hasMsisdn: Boolean,
             refreshing: Boolean
         ): Bitmap {
+            val palette = WidgetPalette.from(context)
             val size = px.toFloat()
             val cx = size / 2f
             val cy = size / 2f
@@ -157,7 +151,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     cx, cy * 0.82f, bgRadius * 1.15f,
-                    intArrayOf(BG_TOP, BG_MID, BG_EDGE),
+                    intArrayOf(palette.bgTop, palette.bgMid, palette.bgEdge),
                     floatArrayOf(0f, 0.55f, 1f),
                     Shader.TileMode.CLAMP
                 )
@@ -177,15 +171,15 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
             val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
-                color = TRACK
+                color = palette.track
             }
             c.drawCircle(cx, cy, ringRadius, trackPaint)
 
             // 3. Vòng tiến độ: sweep gradient champagne -> bronze (hoặc đỏ khi sắp hết)
             val colors = if (low) {
-                intArrayOf(WARN_LIGHT, WARN, WARN_LIGHT)
+                intArrayOf(palette.warnLight, palette.warn, palette.warnLight)
             } else {
-                intArrayOf(ACCENT, BRONZE, ACCENT)
+                intArrayOf(palette.accent, palette.bronze, palette.accent)
             }
             val sweep = SweepGradient(cx, cy, colors, floatArrayOf(0f, 0.5f, 1f)).apply {
                 val m = Matrix()
@@ -219,21 +213,21 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 value = "—"
                 unit = when {
                     !hasMsisdn -> "SkyFi"
-                    hasError -> "Lỗi"
+                    hasError -> context.getString(R.string.widget_error_short)
                     else -> "SkyFi"
                 }
             }
 
             val valueColor = when {
-                pkg == null -> MUTED
-                low -> WARN_LIGHT
-                else -> TEXT
+                pkg == null -> palette.muted
+                low -> palette.warnLight
+                else -> palette.text
             }
             val unitColor = when {
-                hasError -> WARN_LIGHT
-                pkg == null -> MUTED
-                low -> WARN_LIGHT
-                else -> ACCENT
+                hasError -> palette.warnLight
+                pkg == null -> palette.muted
+                low -> palette.warnLight
+                else -> palette.accent
             }
 
             val valueSize = if (value.length >= 4) size * 0.225f else size * 0.265f
@@ -242,6 +236,7 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
                 textAlign = Paint.Align.CENTER
                 textSize = valueSize
                 typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                fontFeatureSettings = "tnum"
                 alpha = if (refreshing) 110 else 255
             }
             val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -263,21 +258,24 @@ class SkyFiSmallWidgetProvider : AppWidgetProvider() {
 
             // Data cũ + lỗi cập nhật: chấm đỏ phía trên để không trông như data mới
             if (pkg != null && hasError && !refreshing) {
-                val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WARN_LIGHT }
+                val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.warnLight }
                 c.drawCircle(cx, cy - size * 0.315f, size * 0.032f, dotPaint)
             }
 
             c.restore()
-            drawBorder(c, cx, cy, bgRadius, size)
+            drawBorder(c, cx, cy, bgRadius, size, palette)
             return bmp
         }
 
         /** Viền mảnh vẽ sau cùng để luôn sắc nét, không bị glow/vòng đè lên. */
-        private fun drawBorder(c: Canvas, cx: Float, cy: Float, bgRadius: Float, size: Float) {
+        private fun drawBorder(
+            c: Canvas, cx: Float, cy: Float, bgRadius: Float, size: Float,
+            palette: WidgetPalette
+        ) {
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = size * 0.012f
-                color = BORDER
+                color = palette.border
             }
             c.drawCircle(cx, cy, bgRadius - borderPaint.strokeWidth / 2f, borderPaint)
         }

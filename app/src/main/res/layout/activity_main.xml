@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-black"
             android:text="@string/app_name"
-            android:textColor="@color/accent"
+            android:textColor="@color/text_primary"
             android:textSize="26sp" />
 
         <TextView
@@ -45,15 +45,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <TextView
                     android:id="@+id/tvPackage"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Chưa có dữ liệu"
-                    android:textColor="@color/accent"
+                    android:text="@string/no_data"
+                    android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
 
                 <TextView
@@ -62,7 +62,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:fontFamily="sans-serif-black"
-                    android:text="—"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/dash"
                     android:textColor="@color/accent"
                     android:textSize="40sp" />
 
@@ -70,7 +71,8 @@
                     android:id="@+id/tvUsed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nhập số SkyFi ở dưới và bấm Kiểm tra ngay"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/enter_number_hint"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -79,10 +81,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:contentDescription="Chưa có dữ liệu dung lượng"
+                    android:contentDescription="@string/progress_desc_empty"
                     app:indicatorColor="@color/accent"
                     app:trackColor="@color/track"
-                    app:trackCornerRadius="6dp"
+                    app:trackCornerRadius="4dp"
                     app:trackThickness="8dp" />
 
                 <TextView
@@ -90,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Hạn gói: —"
+                    android:text="@string/expiry_empty"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
 

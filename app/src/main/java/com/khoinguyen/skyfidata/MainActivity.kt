@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
     private fun saveAndRefresh() {
         val norm = normalizeMsisdn(inputPhone.text?.toString().orEmpty())
         if (norm == null) {
-            inputLayout.error = "Số không hợp lệ. Ví dụ: 1298765432 hoặc +84 129 876 5432"
+            inputLayout.error = getString(R.string.invalid_number)
             return
         }
         inputLayout.error = null
@@ -140,7 +140,7 @@ class MainActivity : AppCompatActivity() {
             setProgressIndeterminate(false)
             render()
             if (result.isSuccess) {
-                tvStatus.announceForAccessibility("Đã cập nhật dung lượng")
+                tvStatus.announceForAccessibility(getString(R.string.updated_announce))
             }
         }
     }
@@ -158,48 +158,57 @@ class MainActivity : AppCompatActivity() {
         val lastTry = Prefs.getLastTry(this)
 
         if (pkg == null) {
-            tvPackage.text = "Chưa có dữ liệu"
-            tvRemain.text = "—"
-            tvUsed.text = "Nhập số SkyFi ở dưới và bấm Kiểm tra ngay"
-            tvExpiry.text = "Hạn gói: —"
+            tvPackage.setText(R.string.no_data)
+            tvRemain.setText(R.string.dash)
+            tvUsed.setText(R.string.enter_number_hint)
+            tvExpiry.setText(R.string.expiry_empty)
             tvUpdated.visibility = View.GONE
             tvRemain.setTextColor(ContextCompat.getColor(this, R.color.accent))
             progress.setProgressCompat(0, false)
-            progress.contentDescription = "Chưa có dữ liệu dung lượng"
-            tvStatus.text = err?.let { "Lỗi: $it — bấm Kiểm tra ngay để thử lại" }.orEmpty()
+            progress.contentDescription = getString(R.string.progress_desc_empty)
+            // Không phơi lỗi kỹ thuật (HTTP xxx...) ra UI
+            tvStatus.text = if (err != null) getString(R.string.error_retry) else ""
             tvStatus.visibility = if (err != null) View.VISIBLE else View.GONE
             tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
             return
         }
 
-        tvPackage.text = pkg.packageName.ifBlank { "Gói cước" }
+        tvPackage.text = pkg.packageName.ifBlank { getString(R.string.package_fallback) }
         tvRemain.text = Fmt.formatMb(pkg.remainDataMb)
         val used = (pkg.totalDataMb - pkg.remainDataMb).coerceAtLeast(0)
-        tvUsed.text = "Tổng ${Fmt.formatMb(pkg.totalDataMb)} • đã dùng ${Fmt.formatMb(used)}"
-        tvExpiry.text = "Hạn gói: ${Fmt.prettyDateTime(pkg.toDate)}"
-        tvUpdated.text = "Cập nhật: ${Fmt.prettyTime(pkg.updatedAt)}"
+        tvUsed.text = getString(
+            R.string.total_used_format,
+            Fmt.formatMb(pkg.totalDataMb), Fmt.formatMb(used)
+        )
+        tvExpiry.text = getString(R.string.expiry_format, Fmt.prettyDateTime(pkg.toDate))
+        tvUpdated.text = getString(R.string.updated_format, Fmt.prettyTime(pkg.updatedAt))
         tvUpdated.visibility = View.VISIBLE
 
         val permille = if (pkg.totalDataMb > 0) {
             ((pkg.remainDataMb.toDouble() / pkg.totalDataMb) * 1000).toInt().coerceIn(0, 1000)
         } else 0
         progress.setProgressCompat(permille, true)
-        progress.contentDescription =
-            "Còn ${permille / 10}% dung lượng, ${Fmt.formatMb(pkg.remainDataMb)} trên ${Fmt.formatMb(pkg.totalDataMb)}"
+        progress.contentDescription = getString(
+            R.string.progress_desc_format, permille / 10,
+            Fmt.formatMb(pkg.remainDataMb), Fmt.formatMb(pkg.totalDataMb)
+        )
 
         val low = Fmt.isLowData(pkg.remainDataMb, pkg.totalDataMb)
         tvRemain.setTextColor(ContextCompat.getColor(this, if (low) R.color.warn else R.color.accent))
 
         when {
             err != null -> {
-                tvStatus.text =
-                    "Lần cập nhật gần nhất lỗi: $err (${Fmt.prettyTime(lastTry)}) — bấm Kiểm tra ngay để thử lại"
+                tvStatus.text = getString(
+                    R.string.last_error_retry, Fmt.prettyTime(lastTry)
+                )
                 tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
                 tvStatus.visibility = View.VISIBLE
             }
             low -> {
                 // Cảnh báo bằng chữ, không chỉ bằng màu
-                tvStatus.text = "Sắp hết data — còn ${Fmt.formatMb(pkg.remainDataMb)}"
+                tvStatus.text = getString(
+                    R.string.low_data_format, Fmt.formatMb(pkg.remainDataMb)
+                )
                 tvStatus.setTextColor(ContextCompat.getColor(this, R.color.warn))
                 tvStatus.visibility = View.VISIBLE
             }
@@ -223,11 +232,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        Toast.makeText(
-            this,
-            "Giữ màn hình chính → Tiện ích → SkyFi Data để thêm widget",
-            Toast.LENGTH_LONG
-        ).show()
+        Toast.makeText(this, R.string.pin_widget_hint, Toast.LENGTH_LONG).show()
     }
 
     private fun askNotificationPermission() {

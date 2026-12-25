@@ -54,44 +54,57 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
             val msisdn = Prefs.getMsisdn(context)
 
             if (pkg == null) {
-                views.setTextViewText(R.id.widgetPackage, "SkyFi Data")
-                views.setTextViewText(R.id.widgetRemain, "—")
+                views.setTextViewText(R.id.widgetPackage, context.getString(R.string.app_name))
+                views.setTextViewText(R.id.widgetRemain, context.getString(R.string.dash))
                 views.setTextViewText(
                     R.id.widgetSub,
-                    when {
-                        msisdn == null -> "Mở app để nhập số SkyFi"
-                        err != null -> "Lỗi: $err"
-                        else -> "Chưa có dữ liệu"
-                    }
+                    context.getString(
+                        when {
+                            msisdn == null -> R.string.widget_open_to_enter
+                            err != null -> R.string.widget_error_update
+                            else -> R.string.no_data
+                        }
+                    )
                 )
                 // Indeterminate chỉ khi đang tải thật, không quay mãi ở trạng thái trống/lỗi
                 views.setProgressBar(R.id.widgetProgress, 1000, 0, refreshing)
                 views.setTextViewText(
                     R.id.widgetFooter,
-                    if (refreshing) "Đang làm mới…" else "Chạm để mở app"
+                    context.getString(
+                        if (refreshing) R.string.refreshing else R.string.widget_tap_to_open
+                    )
                 )
                 views.setTextColor(R.id.widgetRemain, context.getColor(R.color.accent))
             } else {
-                views.setTextViewText(R.id.widgetPackage, pkg.packageName.ifBlank { "SkyFi" })
+                views.setTextViewText(
+                    R.id.widgetPackage,
+                    pkg.packageName.ifBlank { context.getString(R.string.app_name) }
+                )
                 views.setTextViewText(R.id.widgetRemain, Fmt.formatMb(pkg.remainDataMb))
                 val used = (pkg.totalDataMb - pkg.remainDataMb).coerceAtLeast(0)
                 val low = Fmt.isLowData(pkg.remainDataMb, pkg.totalDataMb)
                 views.setTextViewText(
                     R.id.widgetSub,
-                    "Tổng ${Fmt.formatMb(pkg.totalDataMb)} • đã dùng ${Fmt.formatMb(used)}" +
-                        if (low) " • sắp hết data" else ""
+                    context.getString(
+                        R.string.total_used_format,
+                        Fmt.formatMb(pkg.totalDataMb), Fmt.formatMb(used)
+                    ) + if (low) context.getString(R.string.widget_low_suffix) else ""
                 )
                 val permille = if (pkg.totalDataMb > 0) {
                     ((pkg.remainDataMb.toDouble() / pkg.totalDataMb) * 1000).toInt().coerceIn(0, 1000)
                 } else 0
                 views.setProgressBar(R.id.widgetProgress, 1000, permille, refreshing)
                 views.setTextColor(R.id.widgetRemain, context.getColor(if (low) R.color.warn else R.color.accent))
-                val footer = if (refreshing) {
-                    "Đang làm mới…"
-                } else if (err != null) {
-                    "Lỗi cập nhật • Hạn ${Fmt.prettyDateTime(pkg.toDate)}"
-                } else {
-                    "Hạn ${Fmt.prettyDateTime(pkg.toDate)} • Cập nhật ${Fmt.prettyTime(pkg.updatedAt)}"
+                val footer = when {
+                    refreshing -> context.getString(R.string.refreshing)
+                    err != null -> context.getString(
+                        R.string.widget_footer_error_format,
+                        Fmt.prettyDateTime(pkg.toDate)
+                    )
+                    else -> context.getString(
+                        R.string.widget_footer_format,
+                        Fmt.prettyDateTime(pkg.toDate), Fmt.prettyTime(pkg.updatedAt)
+                    )
                 }
                 views.setTextViewText(R.id.widgetFooter, footer)
             }
@@ -115,10 +128,7 @@ class SkyFiWidgetProvider : AppWidgetProvider() {
             }
 
             // Icon refresh mờ đi trong lúc tải để thấy đã nhận chạm
-            views.setInt(
-                R.id.widgetRefresh, "setColorFilter",
-                if (refreshing) 0xFF55555F.toInt() else 0xFF8F8F9D.toInt()
-            )
+            views.setInt(R.id.widgetRefresh, "setImageAlpha", if (refreshing) 102 else 255)
 
             mgr.updateAppWidget(widgetId, views)
         }

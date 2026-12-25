@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Token Studio palette — dark -->
+    <color name="bg">#09090B</color>
+    <color name="surface">#16161B</color>
+    <color name="stroke">#26262E</color>
+    <color name="accent">#CABCA5</color>
+    <color name="accent_light">#E6DCC8</color>
+    <color name="bronze">#B6945F</color>
+    <color name="on_accent">#131316</color>
+    <color name="warn">#FF667F</color>
+    <color name="warn_strong">#FF2357</color>
+    <color name="text_primary">#FBFBFE</color>
+    <color name="text_secondary">#8F8F9D</color>
+    <color name="track">#2B2C35</color>
+    <color name="widget_bg">#16161B</color>
+    <color name="widget_stroke">#1FFFFFFF</color>
+    <color name="widget_subtext">#B8B8C2</color>
+    <color name="bg_top">#23242C</color>
+    <color name="bg_mid">#16161B</color>
+    <color name="bg_edge">#0F0F13</color>
+    <color name="icon_bg">#131316</color>
+</resources>

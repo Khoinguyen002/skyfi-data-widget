@@ -26,10 +26,12 @@ object Notifier {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "Cảnh báo dung lượng thấp",
+                context.getString(R.string.notif_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Thông báo khi data còn dưới ${LOW_DATA_THRESHOLD_MB} MB"
+                description = context.getString(
+                    R.string.notif_channel_desc, LOW_DATA_THRESHOLD_MB
+                )
             }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
@@ -61,8 +63,15 @@ object Notifier {
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_skyfi)
-            .setContentTitle("SkyFi sắp hết data")
-            .setContentText("Còn ${Fmt.formatMb(pkg.remainDataMb)} / ${Fmt.formatMb(pkg.totalDataMb)} • hạn ${Fmt.prettyDateTime(pkg.toDate)}")
+            .setContentTitle(context.getString(R.string.notif_title))
+            .setContentText(
+                context.getString(
+                    R.string.notif_text_format,
+                    Fmt.formatMb(pkg.remainDataMb),
+                    Fmt.formatMb(pkg.totalDataMb),
+                    Fmt.prettyDateTime(pkg.toDate)
+                )
+            )
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()

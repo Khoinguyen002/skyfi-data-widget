@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="216dp"
-    android:height="108dp"
+    android:width="200dp"
+    android:height="100dp"
     android:viewportWidth="216"
     android:viewportHeight="108">
-    <path android:fillColor="#16161B" android:strokeColor="#33FFFFFF" android:strokeWidth="1"
+    <path android:fillColor="@color/widget_bg" android:strokeColor="@color/widget_stroke" android:strokeWidth="1"
         android:pathData="M54,3h108a51,51 0 0,1 0,102h-108a51,51 0 0,1 0,-102z" />
-    <path android:fillColor="#00000000" android:strokeColor="#2B2C35" android:strokeWidth="7"
+    <path android:fillColor="#00000000" android:strokeColor="@color/track" android:strokeWidth="7"
         android:pathData="M54,20a34,34 0 1,0 0.01,0z" />
-    <path android:fillColor="#00000000" android:strokeColor="#CABCA5" android:strokeWidth="7" android:strokeLineCap="round"
+    <path android:fillColor="#00000000" android:strokeColor="@color/accent" android:strokeWidth="7" android:strokeLineCap="round"
         android:pathData="M54,20a34,34 0 1,1 -34,34" />
-    <path android:fillColor="#FBFBFE" android:pathData="M42,48h24a4,4 0 0,1 4,4v2a4,4 0 0,1 -4,4h-24a4,4 0 0,1 -4,-4v-2a4,4 0 0,1 4,-4z" />
-    <path android:fillColor="#8F8F9D" android:pathData="M108,30h52a3,3 0 0,1 3,3v1a3,3 0 0,1 -3,3h-52a3,3 0 0,1 -3,-3v-1a3,3 0 0,1 3,-3z" />
-    <path android:fillColor="#CABCA5" android:pathData="M108,44h72a5,5 0 0,1 5,5v2a5,5 0 0,1 -5,5h-72a5,5 0 0,1 -5,-5v-2a5,5 0 0,1 5,-5z" />
-    <path android:fillColor="#8F8F9D" android:pathData="M108,66h58a3,3 0 0,1 3,3v1a3,3 0 0,1 -3,3h-58a3,3 0 0,1 -3,-3v-1a3,3 0 0,1 3,-3z" />
+    <path android:fillColor="@color/text_primary" android:pathData="M42,48h24a4,4 0 0,1 4,4v2a4,4 0 0,1 -4,4h-24a4,4 0 0,1 -4,-4v-2a4,4 0 0,1 4,-4z" />
+    <path android:fillColor="@color/text_secondary" android:pathData="M108,30h52a3,3 0 0,1 3,3v1a3,3 0 0,1 -3,3h-52a3,3 0 0,1 -3,-3v-1a3,3 0 0,1 3,-3z" />
+    <path android:fillColor="@color/accent" android:pathData="M108,44h72a5,5 0 0,1 5,5v2a5,5 0 0,1 -5,5h-72a5,5 0 0,1 -5,-5v-2a5,5 0 0,1 5,-5z" />
+    <path android:fillColor="@color/text_secondary" android:pathData="M108,66h58a3,3 0 0,1 3,3v1a3,3 0 0,1 -3,3h-58a3,3 0 0,1 -3,-3v-1a3,3 0 0,1 3,-3z" />
 </vector>
